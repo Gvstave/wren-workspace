@@ -5,6 +5,11 @@ WORKDIR /app
 
 # Install dependencies first so Docker can reuse this layer when only your code changes.
 # (Needs package-lock.json, which `npm install` creates. Commit it.)
+# better-sqlite3 is a native module; slim images lack the toolchain to compile it.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 make g++ \
+ && rm -rf /var/lib/apt/lists/*
+
 COPY package*.json ./
 RUN npm ci --omit=dev
 
