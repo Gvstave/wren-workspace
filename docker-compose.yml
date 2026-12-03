@@ -1,0 +1,39 @@
+# Run everything with:  docker compose up -d --build
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      FRONTEND_ORIGIN: https://${DOMAIN:?Set DOMAIN in the .env file}
+      DATABASE_FILE: /data/wren.db
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+      DAILY_MESSAGE_LIMIT: ${DAILY_MESSAGE_LIMIT:-300}
+    volumes:
+      - wren-data:/data          # the database and backups survive updates and restarts
+    expose:
+      - "3001"                   # reachable by the web container only, not from the internet
+    stop_grace_period: 15s
+
+  web:
+    build: ./Frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in the .env file}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data         # keeps the HTTPS certificate between restarts
+      - caddy-config:/config
+
+volumes:
+  wren-data:
+  caddy-data:
+  caddy-config:
